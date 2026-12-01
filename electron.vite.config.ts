@@ -11,13 +11,21 @@ export default defineConfig(({ mode }) => {
     __APP_EDITION__: JSON.stringify(mode === 'enterprise' ? 'enterprise' : 'consumer'),
     __APP_DISTRIBUTION__: JSON.stringify(mode === 'mas' || mode === 'msstore' ? mode : 'direct'),
   };
+  // Builds without update checks compile the updater and its UI out (see src/edition.ts). Rollup
+  // would still keep the unused electron-updater import, an external, for its side effects, so
+  // those builds tell it not to. The Mac App Store build is also minified, which strips source
+  // comments describing the other editions; scripts/check-store-build.mjs checks the result.
+  const checksForUpdates = mode !== 'enterprise' && mode !== 'mas' && mode !== 'msstore';
+  const minify = mode === 'mas';
 
   return {
     main: {
       define,
       plugins: [externalizeDepsPlugin()],
       build: {
+        minify,
         rollupOptions: {
+          ...(checksForUpdates ? {} : { treeshake: { moduleSideEffects: 'no-external' as const } }),
           input: {
             index: resolve(__dirname, 'electron/main.ts'),
           },
@@ -30,8 +38,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     preload: {
+      define,
       plugins: [externalizeDepsPlugin()],
       build: {
+        minify,
         rollupOptions: {
           input: {
             index: resolve(__dirname, 'electron/preload.ts'),
@@ -44,6 +54,7 @@ export default defineConfig(({ mode }) => {
       plugins: [vue()],
       root: '.',
       build: {
+        minify,
         rollupOptions: {
           input: {
             index: resolve(__dirname, 'index.html'),

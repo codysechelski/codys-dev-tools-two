@@ -1,19 +1,11 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, shell, type MenuItemConstructorOptions } from 'electron';
-// electron-updater is CommonJS; Node's ESM loader can't always synthesize its named exports
-// when the package is left external (see electron.vite.config.ts's externalizeDepsPlugin), so
-// this packaged main process only sees a default export at runtime. Destructure from that
-// instead of `import { autoUpdater } from 'electron-updater'`, which throws once packaged
-// even though it type-checks and works fine under electron-vite's dev transform.
-import electronUpdaterPkg from 'electron-updater';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { CHECKS_FOR_UPDATES } from '../src/edition';
-import { supportsAutoInstall } from './installKind';
 import { scheduleBackgroundUpdateChecks } from './updateChecks';
+import { createUpdater } from './updater';
 import { syncThemeMenuChecked, type ThemeMode } from './themeMenu';
 import { MIN_WINDOW_SIZE, resolveDefaultWindowSize } from './windowSize';
-
-const { autoUpdater } = electronUpdaterPkg;
 
 type RememberToolInput = 'never' | 'session' | 'forever';
 type IndentStyle = '2-spaces' | '4-spaces' | 'tabs';
@@ -92,76 +84,8 @@ let mainWindowRef: BrowserWindow | null = null;
 const UPDATE_CHECK_DELAY_MS = 10_000;
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
-// Copies of the app that can't install updates in place get a lighter "a new version exists"
-// notice that sends the user to the Releases page to download and reinstall by hand instead:
-// - macOS copies outside /Applications: Squirrel.Mac can't replace a bundle on the read-only .dmg
-//   or an App Translocated one (see installKind.ts).
-// - Windows portable .zip copies: electron-updater only knows how to update via the NSIS
-//   installer, which would install a second copy of the app instead (see installKind.ts).
-// NSIS Windows installs and Linux keep the full automatic download-and-install flow.
-const canAutoInstallUpdates = supportsAutoInstall({
-  platform: process.platform,
-  execPath: process.execPath,
-  productName: app.name,
-  inApplicationsFolder: isMacOS && app.isInApplicationsFolder(),
-});
-autoUpdater.autoDownload = canAutoInstallUpdates;
-autoUpdater.autoInstallOnAppQuit = true;
-
-autoUpdater.on('update-available', (info) => {
-  if (canAutoInstallUpdates) return; // auto-installable copies wait for "update-downloaded" below instead
-
-  mainWindowRef?.webContents.send('update-notice', { version: info.version, action: 'manual', releasesUrl: GITHUB_RELEASES_URL });
-});
-
-autoUpdater.on('update-downloaded', (info) => {
-  mainWindowRef?.webContents.send('update-notice', { version: info.version, action: 'install', releasesUrl: GITHUB_RELEASES_URL });
-});
-
-autoUpdater.on('error', (error) => {
-  // Background checks fail silently (no network, rate-limited, unsupported platform, etc.) —
-  // only the user-initiated "Check for Updates..." menu action surfaces a dialog.
-  console.error('Auto-update error:', error);
-});
-
-function checkForUpdatesInBackground(): void {
-  if (!app.isPackaged) return;
-
-  autoUpdater.checkForUpdates().catch((error: unknown) => {
-    console.error('Failed to check for updates:', error);
-  });
-}
-
-async function checkForUpdatesFromMenu(): Promise<void> {
-  if (!app.isPackaged) {
-    await dialog.showMessageBox({ type: 'info', message: 'Updates are not available in development builds.' });
-    return;
-  }
-
-  try {
-    const result = await autoUpdater.checkForUpdates();
-    const latestVersion = result?.updateInfo.version;
-    if (!latestVersion || latestVersion === app.getVersion()) {
-      await dialog.showMessageBox({
-        type: 'info',
-        message: "You're up to date",
-        detail: `${app.name} ${app.getVersion()} is the latest version.`,
-      });
-    }
-    // If a newer version *was* found, autoUpdater's own "update-downloaded" event (wired above)
-    // notifies the renderer once it finishes downloading — same as a background check.
-  } catch (error) {
-    await dialog.showMessageBox({
-      type: 'error',
-      message: 'Unable to check for updates',
-      detail: error instanceof Error ? error.message : String(error),
-    });
-  }
-}
-
-ipcMain.on('quit-and-install-update', () => {
-  autoUpdater.quitAndInstall();
-});
+// The enterprise edition and store builds don't include the updater at all (see src/edition.ts).
+const updater = CHECKS_FOR_UPDATES ? createUpdater({ getWindow: () => mainWindowRef, releasesUrl: GITHUB_RELEASES_URL }) : null;
 
 ipcMain.handle('load-text-file', async () => {
   const result = await dialog.showOpenDialog({
@@ -441,7 +365,7 @@ function buildAppMenu(): Menu {
             label: app.name,
             submenu: [
               { label: `About ${app.name}`, click: () => showHome() },
-              ...(!CHECKS_FOR_UPDATES ? [] : [{ label: 'Check for Updates...', click: () => void checkForUpdatesFromMenu() }]),
+              ...(!CHECKS_FOR_UPDATES ? [] : [{ label: 'Check for Updates...', click: () => void updater?.checkFromMenu() }]),
               { type: 'separator' },
               { label: 'Settings', accelerator: 'Cmd+,', click: () => showSettings() },
               { type: 'separator' },
@@ -518,7 +442,7 @@ function buildAppMenu(): Menu {
             label: 'Help',
             submenu: [
               { id: 'menu-about', label: `About ${app.name}`, click: () => showHome() },
-              ...(!CHECKS_FOR_UPDATES ? [] : [{ id: 'menu-check-updates', label: 'Check for Updates...', click: () => void checkForUpdatesFromMenu() }]),
+              ...(!CHECKS_FOR_UPDATES ? [] : [{ id: 'menu-check-updates', label: 'Check for Updates...', click: () => void updater?.checkFromMenu() }]),
             ] as MenuItemConstructorOptions[],
           },
         ]),
@@ -602,7 +526,7 @@ app.whenReady().then(() => {
   if (CHECKS_FOR_UPDATES) {
     scheduleBackgroundUpdateChecks({
       isEnabled: async () => (await readSavedSettings()).automaticUpdateChecks,
-      check: checkForUpdatesInBackground,
+      check: () => updater?.checkInBackground(),
       delayMs: UPDATE_CHECK_DELAY_MS,
       intervalMs: UPDATE_CHECK_INTERVAL_MS,
     });

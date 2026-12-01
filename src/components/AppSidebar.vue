@@ -7,6 +7,9 @@ import ToolNavItem from '@/components/ToolNavItem.vue';
 import type { SidebarDensity } from '@/settings';
 import type { ToolDefinition } from '@/tools/types';
 
+// Set here rather than with v-if so builds other than the enterprise edition drop the label.
+const editionLabel = IS_ENTERPRISE ? ' Enterprise' : '';
+
 const props = withDefaults(
   defineProps<{
     tools: ToolDefinition[];
@@ -85,7 +88,7 @@ const groupedTools = computed(() =>
 
     <footer class="sidebar__footer">
       <div class="sidebar__footer-links">
-        <button type="button" @click="$emit('selectTool', null)">v{{ version }}<template v-if="IS_ENTERPRISE"> Enterprise</template></button>
+        <button type="button" @click="$emit('selectTool', null)">v{{ version }}{{ editionLabel }}</button>
         <span aria-hidden="true">|</span>
         <button type="button" @click="$emit('selectTool', attributionsToolId)">Attributions</button>
       </div>

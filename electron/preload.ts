@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import { CHECKS_FOR_UPDATES } from '../src/edition';
 
 interface AppSettings {
   themeMode: 'light' | 'dark' | 'system';
@@ -46,13 +47,18 @@ contextBridge.exposeInMainWorld('codyDevTools', {
   loadToolState: () => ipcRenderer.invoke('load-tool-state'),
   saveToolState: (state: Record<string, Record<string, unknown>>) => ipcRenderer.invoke('save-tool-state', state),
   clearToolState: () => ipcRenderer.invoke('clear-tool-state'),
-  onUpdateNotice: (callback: (notice: UpdateNotice) => void) => {
-    ipcRenderer.on('update-notice', (_event, notice: UpdateNotice) => callback(notice));
-  },
-  quitAndInstallUpdate: () => {
-    ipcRenderer.send('quit-and-install-update');
-  },
   triggerMenuAction: (id: string) => {
     ipcRenderer.send('trigger-menu-action', id);
   },
+  // The enterprise edition and store builds have no updater (see src/edition.ts).
+  ...(CHECKS_FOR_UPDATES
+    ? {
+        onUpdateNotice: (callback: (notice: UpdateNotice) => void) => {
+          ipcRenderer.on('update-notice', (_event, notice: UpdateNotice) => callback(notice));
+        },
+        quitAndInstallUpdate: () => {
+          ipcRenderer.send('quit-and-install-update');
+        },
+      }
+    : {}),
 });

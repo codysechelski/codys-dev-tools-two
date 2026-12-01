@@ -10,6 +10,16 @@ import { CHECKS_FOR_UPDATES } from '@/edition';
 import type { AppSettings, IndentStyle, RememberToolInput, SidebarDensity } from '@/settings';
 import type { ThemeMode } from '@/theme';
 
+// The enterprise edition and store builds never check for updates (see src/edition.ts). The text
+// lives here rather than in the template so those builds drop the section entirely.
+const updatesSection = CHECKS_FOR_UPDATES
+  ? {
+      heading: 'Updates',
+      description: 'Check for new versions in the background and show a notice when one is available. "Check for Updates…" in the app menu always works, even with this off.',
+      toggleLabel: 'Automatically check for updates',
+    }
+  : null;
+
 defineProps<{
   themeMode: ThemeMode;
   isElectron: boolean;
@@ -229,17 +239,16 @@ function confirmReset(): void {
       </div>
     </div>
 
-    <!-- The enterprise edition and store builds never check for updates (see src/edition.ts). -->
-    <div v-if="isElectron && CHECKS_FOR_UPDATES" class="settings-section">
+    <div v-if="isElectron && updatesSection" class="settings-section">
       <div>
-        <h2>Updates</h2>
-        <p>Check for new versions in the background and show a notice when one is available. "Check for Updates…" in the app menu always works, even with this off.</p>
+        <h2>{{ updatesSection.heading }}</h2>
+        <p>{{ updatesSection.description }}</p>
       </div>
 
       <div class="settings-formatting-grid">
         <AppToggle
           :model-value="settings.automaticUpdateChecks"
-          label="Automatically check for updates"
+          :label="updatesSection.toggleLabel"
           @update:model-value="emit('updateSetting', { automaticUpdateChecks: $event })"
         />
       </div>

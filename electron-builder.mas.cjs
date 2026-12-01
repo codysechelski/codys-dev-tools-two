@@ -25,6 +25,13 @@ module.exports = {
   productName: 'Cody’s Dev Tools',
   artifactName: '${name}-mas-${version}-${arch}.${ext}',
   directories: { ...build.directories, output: 'release/mas' },
+  // Only the desktop app: not the web build (dist/), and no node_modules. The renderer bundles its
+  // dependencies, and the main process's one external, electron-updater, is compiled out of this
+  // build (see src/edition.ts). Apple rejects apps that contain switched-off features (guideline
+  // 5.6), so scripts/check-store-build.mjs fails `npm run dist:mas` if any of it is left.
+  files: [...build.files.filter((pattern) => pattern !== 'dist/**'), '!node_modules/**'],
+  // Removes the dependency list from the packed package.json too.
+  extraMetadata: { dependencies: null },
   mac: {
     ...build.mac,
     // Read from here by the mas targets too (electron-builder ignores mas.extendInfo). The app uses

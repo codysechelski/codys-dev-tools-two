@@ -25,10 +25,17 @@ export function resolveDistribution(value: string | undefined): AppDistribution 
   return value === 'mas' || value === 'msstore' ? value : 'direct';
 }
 
-export const APP_EDITION: AppEdition = resolveEdition(typeof __APP_EDITION__ === 'string' ? __APP_EDITION__ : undefined);
+// These repeat resolveEdition/resolveDistribution as plain expressions on purpose: the bundler can
+// work those out at build time (a function call it can't), so a store or enterprise build drops
+// the code it gates entirely instead of shipping it switched off. Apple rejects Mac App Store apps
+// that contain switched-off features (guideline 5.6). scripts/check-store-build.mjs checks it.
+const editionDefine = typeof __APP_EDITION__ === 'string' ? __APP_EDITION__ : undefined;
+const distributionDefine = typeof __APP_DISTRIBUTION__ === 'string' ? __APP_DISTRIBUTION__ : undefined;
+
+export const APP_EDITION: AppEdition = editionDefine === 'enterprise' ? 'enterprise' : 'consumer';
 export const IS_ENTERPRISE = APP_EDITION === 'enterprise';
 
-export const APP_DISTRIBUTION: AppDistribution = resolveDistribution(typeof __APP_DISTRIBUTION__ === 'string' ? __APP_DISTRIBUTION__ : undefined);
+export const APP_DISTRIBUTION: AppDistribution = distributionDefine === 'mas' || distributionDefine === 'msstore' ? distributionDefine : 'direct';
 export const IS_STORE_BUILD = APP_DISTRIBUTION !== 'direct';
 
 // "Check for Updates…", background checks, and the Updates settings section.

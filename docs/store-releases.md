@@ -6,6 +6,7 @@ Store builds aren't produced automatically. Build one from a release tag when yo
 
 | Store           | Command                                    | Output                                                            | Where it builds                  |
 | --------------- | ------------------------------------------ | ----------------------------------------------------------------- | -------------------------------- |
+| Mac App Store (bundle only, checked) | `npm run build:mas`  | `out/` | Any Mac |
 | Mac App Store   | `npm run dist:mas`                         | `release/mas/mas-universal/codys-dev-tools-mas-<version>-universal.pkg` | A Mac with the signing identities |
 | Mac App Store (test) | `npm run dist:mas-dev`                | `release/mas/mas-dev-arm64/Cody’s Dev Tools.app`                  | Same                             |
 | Microsoft Store | **Actions → Store Builds** (or `npm run dist:msstore` on Windows) | `codys-dev-tools-msstore-<version>-{x64,arm64}.appx`, as the run's `microsoft-store-<tag>` artifact (kept 3 days) | GitHub's Windows runner (2x minutes, manual only) |
@@ -17,6 +18,16 @@ The store `dist:*` scripts build with `electron-vite build --mode mas` or `--mod
 - **No update checks** (`CHECKS_FOR_UPDATES`): the stores deliver updates, so there's no Check for Updates menu item, no background check, and no Updates section in Settings. The configs set `publish: null`, so no `latest*.yml` manifest is ever produced.
 - **Donation link** (`SHOWS_DONATION_LINK`): hidden in the Mac App Store build, since Apple wants tips to the developer to go through In-App Purchase, and an In-App Purchase tip jar isn't worth the extra review surface for this app. The Microsoft Store build keeps it (Microsoft lets non-game apps take payments their own way).
 - **Version** matches the GitHub Release the build was made from.
+
+### Switched-off code must be compiled out, not hidden
+
+Apple rejected the first Mac App Store submission under guideline 5.6 ("features intentionally hidden during review"). The bundle still contained `electron-updater`, the update UI, the Buy Me a Coffee link and the enterprise label, all switched off at runtime. So the store build now leaves that code out entirely:
+
+- The flags in `src/edition.ts` are plain expressions on the build-time defines, so the bundler works them out and drops whatever they gate. A function call in between would stop that.
+- Gate in `<script setup>`, not with a template `v-if` on the flag: Vue wraps template references in `unref()`, which the bundler can't resolve, so the gated markup and text would still ship. Put the text in a script constant that is `null` when the flag is off (`donationLink` in `HomePanel.vue`, `updatesSection` in `Settings.vue`), or pick the component in script (`updateBanner` in `App.vue`).
+- Main-process updater code lives in `electron/updater.ts` and is only created when `CHECKS_FOR_UPDATES` is on. Builds without update checks also tell Rollup to drop unused external imports, so `electron-updater` isn't even imported (`electron.vite.config.ts`). The Mac App Store build is minified, which strips source comments that describe the other editions.
+- `electron-builder.mas.cjs` packs no `node_modules` (the renderer bundles its dependencies and the main process imports only `electron` and Node built-ins), no web build (`dist/`), and an empty dependency list in the packed `package.json`.
+- `scripts/check-store-build.mjs` fails `npm run build:mas` and the `dist:mas*` scripts if the output still mentions the updater, the donation link or the enterprise edition, or ships `node_modules/` or `dist/`. Run `npm run build:mas` after touching anything gated on these flags.
 
 ## Mac App Store
 

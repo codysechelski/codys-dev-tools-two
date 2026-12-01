@@ -10,6 +10,7 @@ import { clearAllToolState, hasStoredToolState, initToolState, setRememberToolIn
 import { applyFormatterDefaults } from '@/formatterDefaults';
 import HomePanel from '@/components/HomePanel.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
+import { CHECKS_FOR_UPDATES } from '@/edition';
 import { allTools, attributionsTool, settingsTool, tools } from '@/tools/registry';
 
 const selectedToolId = ref<string | null>(null);
@@ -30,6 +31,9 @@ const rememberToolInput = computed(() => settings.value.rememberToolInput);
 const hasSavedToolData = computed(() => hasStoredToolState());
 const systemPrefersDark = ref(true);
 const updateNotice = ref<UpdateNotice | null>(null);
+// The enterprise edition and store builds have no updater, so they leave the banner out entirely
+// (see src/edition.ts). Chosen here rather than with v-if so the bundler can drop the component.
+const updateBanner = CHECKS_FOR_UPDATES ? UpdateBanner : null;
 const activeTheme = computed(() => resolveTheme(themeMode.value, systemPrefersDark.value));
 let mediaQuery: MediaQueryList | null = null;
 let isLoadingSettings = false;
@@ -54,9 +58,11 @@ onMounted(async () => {
 
   window.codyDevTools?.onNavigateHome?.(() => selectTool(null));
   window.codyDevTools?.onNavigateSettings?.(() => selectTool(settingsTool.id));
-  window.codyDevTools?.onUpdateNotice?.((notice) => {
-    updateNotice.value = notice;
-  });
+  if (CHECKS_FOR_UPDATES) {
+    window.codyDevTools?.onUpdateNotice?.((notice) => {
+      updateNotice.value = notice;
+    });
+  }
 
   mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
   if (mediaQuery) {
@@ -156,10 +162,6 @@ async function resetSettingsLocation(): Promise<void> {
   await persistSettings();
 }
 
-function installUpdate(): void {
-  window.codyDevTools?.quitAndInstallUpdate?.();
-}
-
 function dismissUpdateBanner(): void {
   updateNotice.value = null;
 }
@@ -212,6 +214,6 @@ function dismissUpdateBanner(): void {
       <HomePanel v-else :theme="activeTheme" :version="APP_VERSION" />
     </section>
 
-    <UpdateBanner v-if="updateNotice" :notice="updateNotice" @install="installUpdate" @dismiss="dismissUpdateBanner" />
+    <component :is="updateBanner" v-if="updateBanner && updateNotice" :notice="updateNotice" @dismiss="dismissUpdateBanner" />
   </main>
 </template>

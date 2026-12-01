@@ -7,9 +7,12 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  install: [];
   dismiss: [];
 }>();
+
+function installUpdate(): void {
+  window.codyDevTools?.quitAndInstallUpdate?.();
+}
 </script>
 
 <template>
@@ -21,7 +24,7 @@ const emit = defineEmits<{
       <span v-else>Version {{ notice.version }} is available — download it and reinstall to update.</span>
     </div>
     <div class="update-banner__actions">
-      <AppButton v-if="notice.action === 'install'" variant="primary" size="sm" @click="emit('install')">Restart &amp; Update</AppButton>
+      <AppButton v-if="notice.action === 'install'" variant="primary" size="sm" @click="installUpdate">Restart &amp; Update</AppButton>
       <a v-else class="app-button app-button--primary app-button--size-sm" :href="notice.releasesUrl" target="_blank" rel="noopener noreferrer">
         View Release
       </a>
