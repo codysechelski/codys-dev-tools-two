@@ -241,13 +241,13 @@ describe('App update banner', () => {
 
     const wrapper = mount(App);
 
-    expect(wrapper.find('.update-banner').exists()).toBe(false);
+    expect(wrapper.find('.app-notice').exists()).toBe(false);
     expect(pushNotice).not.toBeNull();
 
     pushNotice?.({ version: '1.2.3', action: 'install', releasesUrl: 'https://example.com/releases' });
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('.update-banner').exists()).toBe(true);
+    expect(wrapper.find('.app-notice').exists()).toBe(true);
     expect(wrapper.text()).toContain('1.2.3');
     expect(wrapper.text()).toContain('Restart & Update');
   });
@@ -285,7 +285,7 @@ describe('App update banner', () => {
 
     expect(wrapper.text()).toContain('Update available');
     expect(wrapper.text()).toContain('View Release');
-    const link = wrapper.find('.update-banner a');
+    const link = wrapper.find('.app-notice a');
     expect(link.attributes('href')).toBe('https://example.com/releases');
     expect(link.attributes('target')).toBe('_blank');
   });
@@ -304,7 +304,7 @@ describe('App update banner', () => {
 
     await wrapper.find('[aria-label="Dismiss update notification"]').trigger('click');
 
-    expect(wrapper.find('.update-banner').exists()).toBe(false);
+    expect(wrapper.find('.app-notice').exists()).toBe(false);
   });
 });
 

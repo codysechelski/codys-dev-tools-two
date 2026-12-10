@@ -9,8 +9,10 @@ import { DEFAULT_SETTINGS, loadSettingsFromLocalStorage, saveSettingsToLocalStor
 import { clearAllToolState, hasStoredToolState, initToolState, setRememberToolInputMode, toolStateMode } from '@/toolState';
 import { applyFormatterDefaults } from '@/formatterDefaults';
 import HomePanel from '@/components/HomePanel.vue';
+import RatingNote from '@/components/RatingNote.vue';
 import UpdateBanner from '@/components/UpdateBanner.vue';
-import { CHECKS_FOR_UPDATES } from '@/edition';
+import { ASKS_FOR_RATING, CHECKS_FOR_UPDATES } from '@/edition';
+import { askForRatingIfDue, ratingNoteVisible, recordToolUse } from '@/rating';
 import { allTools, attributionsTool, settingsTool, tools } from '@/tools/registry';
 
 const selectedToolId = ref<string | null>(null);
@@ -34,6 +36,9 @@ const updateNotice = ref<UpdateNotice | null>(null);
 // The enterprise edition and store builds have no updater, so they leave the banner out entirely
 // (see src/edition.ts). Chosen here rather than with v-if so the bundler can drop the component.
 const updateBanner = CHECKS_FOR_UPDATES ? UpdateBanner : null;
+// Microsoft Store build only, left out of the others the same way.
+const ratingNote = ASKS_FOR_RATING ? { component: RatingNote, visible: ratingNoteVisible } : null;
+const showsRatingNote = computed(() => ratingNote?.visible.value ?? false);
 const activeTheme = computed(() => resolveTheme(themeMode.value, systemPrefersDark.value));
 let mediaQuery: MediaQueryList | null = null;
 let isLoadingSettings = false;
@@ -52,6 +57,8 @@ watch(themeMode, (mode) => {
 watch(settings, applyFormatterDefaults, { immediate: true, deep: true });
 
 onMounted(async () => {
+  if (ASKS_FOR_RATING) askForRatingIfDue();
+
   window.codyDevTools?.onSetTheme?.((mode) => {
     settings.value = { ...settings.value, themeMode: mode };
   });
@@ -93,6 +100,7 @@ onBeforeUnmount(() => {
 
 function selectTool(toolId: string | null): void {
   selectedToolId.value = toolId;
+  if (ASKS_FOR_RATING && tools.some((tool) => tool.id === toolId)) recordToolUse();
 }
 
 function updateSystemTheme(event: MediaQueryListEvent): void {
@@ -215,5 +223,6 @@ function dismissUpdateBanner(): void {
     </section>
 
     <component :is="updateBanner" v-if="updateBanner && updateNotice" :notice="updateNotice" @dismiss="dismissUpdateBanner" />
+    <component :is="ratingNote.component" v-if="ratingNote && showsRatingNote" />
   </main>
 </template>

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, screen, shell, type MenuItemConstructorOptions } from 'electron';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { CHECKS_FOR_UPDATES } from '../src/edition';
+import { ASKS_FOR_RATING, CHECKS_FOR_UPDATES } from '../src/edition';
 import { scheduleBackgroundUpdateChecks } from './updateChecks';
 import { createUpdater } from './updater';
 import { syncThemeMenuChecked, type ThemeMode } from './themeMenu';
@@ -50,6 +50,8 @@ const isMacOS = process.platform === 'darwin';
 const isWindows = process.platform === 'win32';
 // Points at the release the update check found. Used for the manual/"View Release" flow below.
 const GITHUB_RELEASES_URL = 'https://github.com/codysechelski/codys-dev-tools-two/releases';
+// Opens this app's review page in the Microsoft Store app. The ID is the Store ID from Partner Center.
+const MS_STORE_REVIEW_URL = 'ms-windows-store://review/?ProductId=9NH4Z3MB3VFG';
 
 // Windows only: electron's Window Controls Overlay lets us draw our own titlebar content
 // (icon + menu, see CustomTitleBar.vue) while Windows still paints the native minimize/
@@ -443,6 +445,8 @@ function buildAppMenu(): Menu {
             submenu: [
               { id: 'menu-about', label: `About ${app.name}`, click: () => showHome() },
               ...(!CHECKS_FOR_UPDATES ? [] : [{ id: 'menu-check-updates', label: 'Check for Updates...', click: () => void updater?.checkFromMenu() }]),
+              // CustomTitleBar.vue and RatingNote.vue trigger this by id (RATE_APP_MENU_ID in src/rating.ts).
+              ...(!ASKS_FOR_RATING ? [] : [{ id: 'menu-rate-app', label: 'Rate in the Microsoft Store...', click: () => void shell.openExternal(MS_STORE_REVIEW_URL) }]),
             ] as MenuItemConstructorOptions[],
           },
         ]),

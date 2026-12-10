@@ -17,6 +17,7 @@ The store `dist:*` scripts build with `electron-vite build --mode mas` or `--mod
 
 - **No update checks** (`CHECKS_FOR_UPDATES`): the stores deliver updates, so there's no Check for Updates menu item, no background check, and no Updates section in Settings. The configs set `publish: null`, so no `latest*.yml` manifest is ever produced.
 - **Donation link** (`SHOWS_DONATION_LINK`): hidden in the Mac App Store build, since Apple wants tips to the developer to go through In-App Purchase, and an In-App Purchase tip jar isn't worth the extra review surface for this app. The Microsoft Store build keeps it (Microsoft lets non-game apps take payments their own way).
+- **Rating** (`ASKS_FOR_RATING`): the Microsoft Store build only. **Help → Rate in the Microsoft Store…** opens the store's review page, and a corner notice (`RatingNote.vue`) asks at launch once someone has used tools on 5 different days, at least 7 days after the first (`src/rating.ts`). Rating or dismissing it ends it for good, as does ignoring it 3 times. The day count stays in the app's local storage; nothing is sent anywhere. Preview it with `npx electron-vite dev --mode msstore`, then run `localStorage.setItem('codys-dev-tools:rating', '{"firstUsedOn":"2020-01-01","daysUsed":5}')` in DevTools and reload.
 - **Version** matches the GitHub Release the build was made from.
 
 ### Switched-off code must be compiled out, not hidden
@@ -27,7 +28,7 @@ Apple rejected the first Mac App Store submission under guideline 5.6 ("features
 - Gate in `<script setup>`, not with a template `v-if` on the flag: Vue wraps template references in `unref()`, which the bundler can't resolve, so the gated markup and text would still ship. Put the text in a script constant that is `null` when the flag is off (`donationLink` in `HomePanel.vue`, `updatesSection` in `Settings.vue`), or pick the component in script (`updateBanner` in `App.vue`).
 - Main-process updater code lives in `electron/updater.ts` and is only created when `CHECKS_FOR_UPDATES` is on. Builds without update checks also tell Rollup to drop unused external imports, so `electron-updater` isn't even imported (`electron.vite.config.ts`). The Mac App Store build is minified, which strips source comments that describe the other editions.
 - `electron-builder.mas.cjs` packs no `node_modules` (the renderer bundles its dependencies and the main process imports only `electron` and Node built-ins), no web build (`dist/`), and an empty dependency list in the packed `package.json`.
-- `scripts/check-store-build.mjs` fails `npm run build:mas` and the `dist:mas*` scripts if the output still mentions the updater, the donation link or the enterprise edition, or ships `node_modules/` or `dist/`. Run `npm run build:mas` after touching anything gated on these flags.
+- `scripts/check-store-build.mjs` fails `npm run build:mas` and the `dist:mas*` scripts if the output still mentions the updater, the donation link, the Microsoft Store rating request or the enterprise edition, or ships `node_modules/` or `dist/`. Run `npm run build:mas` after touching anything gated on these flags.
 
 ## Mac App Store
 

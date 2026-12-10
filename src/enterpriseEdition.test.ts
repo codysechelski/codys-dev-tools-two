@@ -15,6 +15,7 @@ vi.mock('@/edition', () => ({
   IS_STORE_BUILD: false,
   CHECKS_FOR_UPDATES: false,
   SHOWS_DONATION_LINK: false,
+  ASKS_FOR_RATING: false,
 }));
 
 describe('enterprise edition', () => {

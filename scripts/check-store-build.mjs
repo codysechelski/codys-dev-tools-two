@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when the Mac App Store build still contains code it has switched off: the updater, the
-// "Buy Me a Coffee" link, or the enterprise edition. Apple's review scans the bundle and rejects
+// "Buy Me a Coffee" link, the Microsoft Store rating request, or the enterprise edition. Apple's review scans the bundle and rejects
 // switched-off features as "hidden" (guideline 5.6), so `electron-vite build --mode mas` has to
 // compile them out (see src/edition.ts).
 //
@@ -23,6 +23,10 @@ const FORBIDDEN = [
   'Buy Me a Coffee',
   'ko-fi.com',
   'Enterprise',
+  'Microsoft Store',
+  'ms-windows-store',
+  'menu-rate-app',
+  'codys-dev-tools:rating',
 ];
 const pattern = new RegExp(FORBIDDEN.map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 const SCANNED = /\.(js|cjs|mjs|html|json)$/;

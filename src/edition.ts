@@ -43,3 +43,6 @@ export const CHECKS_FOR_UPDATES = !IS_ENTERPRISE && !IS_STORE_BUILD;
 // The "Buy Me a Coffee" link on the home panel. The Microsoft Store build keeps it, since Microsoft
 // lets non-game apps take payments their own way.
 export const SHOWS_DONATION_LINK = !IS_ENTERPRISE && APP_DISTRIBUTION !== 'mas';
+// "Rate in the Microsoft Store…" in the Help menu, and the note that asks after real use
+// (src/rating.ts).
+export const ASKS_FOR_RATING = APP_DISTRIBUTION === 'msstore';

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
-import { CHECKS_FOR_UPDATES } from '@/edition';
+import { ASKS_FOR_RATING, CHECKS_FOR_UPDATES } from '@/edition';
+import { RATE_APP_MENU_ID, answerRating } from '@/rating';
 import titlebarIconDark from '@/assets/images/titlebar-icon-dark.svg';
 import titlebarIconLight from '@/assets/images/titlebar-icon-light.svg';
 import type { AppSettings } from '@/settings';
@@ -82,6 +83,7 @@ const menus: MenuColumn[] = [
       { type: 'item', id: 'menu-about', label: 'About' },
       // The enterprise edition and store builds never check for updates (see src/edition.ts).
       ...(!CHECKS_FOR_UPDATES ? [] : [{ type: 'item', id: 'menu-check-updates', label: 'Check for Updates...' } as const]),
+      ...(!ASKS_FOR_RATING ? [] : [{ type: 'item', id: RATE_APP_MENU_ID, label: 'Rate in the Microsoft Store...' } as const]),
     ],
   },
 ];
@@ -100,6 +102,8 @@ function handleMenuHover(label: string): void {
 }
 
 function trigger(id: string): void {
+  // Rating from the menu counts as an answer, so the note doesn't ask later.
+  if (ASKS_FOR_RATING && id === RATE_APP_MENU_ID) answerRating();
   window.codyDevTools?.triggerMenuAction?.(id);
   openMenu.value = null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_DISTRIBUTION, APP_EDITION, CHECKS_FOR_UPDATES, IS_ENTERPRISE, IS_STORE_BUILD, SHOWS_DONATION_LINK, resolveDistribution, resolveEdition } from './edition';
+import { ASKS_FOR_RATING, APP_DISTRIBUTION, APP_EDITION, CHECKS_FOR_UPDATES, IS_ENTERPRISE, IS_STORE_BUILD, SHOWS_DONATION_LINK, resolveDistribution, resolveEdition } from './edition';
 
 describe('resolveEdition', () => {
   it('recognizes the enterprise edition', () => {
@@ -39,5 +39,6 @@ describe('APP_DISTRIBUTION', () => {
     expect(IS_STORE_BUILD).toBe(false);
     expect(CHECKS_FOR_UPDATES).toBe(true);
     expect(SHOWS_DONATION_LINK).toBe(true);
+    expect(ASKS_FOR_RATING).toBe(false);
   });
 });
