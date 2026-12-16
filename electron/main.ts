@@ -6,6 +6,7 @@ import { scheduleBackgroundUpdateChecks } from './updateChecks';
 import { createUpdater } from './updater';
 import { syncThemeMenuChecked, type ThemeMode } from './themeMenu';
 import { MIN_WINDOW_SIZE, resolveDefaultWindowSize } from './windowSize';
+import { revealMainWindow, whenWindowLoaded } from './mainWindow';
 
 type RememberToolInput = 'never' | 'session' | 'forever';
 type IndentStyle = '2-spaces' | '4-spaces' | 'tabs';
@@ -139,16 +140,28 @@ nativeTheme.on('updated', () => {
 
 function setThemeFromMenu(mode: ThemeMode): void {
   currentThemeMode = mode;
-  mainWindowRef?.webContents.send('set-theme', mode);
+  sendToMainWindow('set-theme', mode);
   applyTitleBarOverlay();
 }
 
+// Brings the main window back (recreating it on macOS after it was closed) and focuses it.
+function showMainWindow(): BrowserWindow {
+  return revealMainWindow(mainWindowRef, createWindow);
+}
+
+// Menu actions must work even when the window was closed (macOS keeps the app running), so
+// reveal the window first and wait for a freshly created one to load before messaging it.
+function sendToMainWindow(channel: string, ...args: unknown[]): void {
+  const window = showMainWindow();
+  whenWindowLoaded(window, () => window.webContents.send(channel, ...args));
+}
+
 function showHome(): void {
-  mainWindowRef?.webContents.send('navigate-home');
+  sendToMainWindow('navigate-home');
 }
 
 function showSettings(): void {
-  mainWindowRef?.webContents.send('navigate-settings');
+  sendToMainWindow('navigate-settings');
 }
 
 
@@ -433,7 +446,15 @@ function buildAppMenu(): Menu {
         { id: 'menu-minimize', role: 'minimize' },
         { id: 'menu-maximize', role: 'zoom' },
         ...(isMac
-          ? [{ type: 'separator' }, { role: 'front' }, { type: 'separator' }, { role: 'window' }]
+          ? [
+              { type: 'separator' },
+              // Reopens the main window after it's been closed (App Review guideline 4).
+              { id: 'menu-main-window', label: app.name, accelerator: 'Cmd+1', click: () => showMainWindow() },
+              { type: 'separator' },
+              { role: 'front' },
+              { type: 'separator' },
+              { role: 'window' },
+            ]
           : [{ id: 'menu-close', role: 'close' }]),
       ] as MenuItemConstructorOptions[],
     },
@@ -455,7 +476,7 @@ function buildAppMenu(): Menu {
   return Menu.buildFromTemplate(template);
 }
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const { width, height } = resolveDefaultWindowSize(screen.getPrimaryDisplay().workAreaSize);
   const mainWindow = new BrowserWindow({
     width,
@@ -512,6 +533,8 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
   }
+
+  return mainWindow;
 }
 
 app.whenReady().then(() => {
@@ -520,7 +543,7 @@ app.whenReady().then(() => {
   createWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    showMainWindow();
   });
 
   // Background checks respect the "Automatically check for updates" setting; the manual
