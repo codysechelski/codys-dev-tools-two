@@ -1,3 +1,10 @@
+## [0.47.2](https://github.com/codysechelski/codys-dev-tools-two/compare/v0.47.1...v0.47.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **electron:** reopen the main window from the Window menu after it's closed on macOS ([35cbed5](https://github.com/codysechelski/codys-dev-tools-two/commit/35cbed5eb7ac026d915026d05e49593b156a1807))
+
 ## [0.47.1](https://github.com/codysechelski/codys-dev-tools-two/compare/v0.47.0...v0.47.1) (2026-11-27)
 
 
