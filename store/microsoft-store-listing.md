@@ -8,7 +8,10 @@ Cody's Dev Tools (reserved in Partner Center)
 
 ## Description (10,000)
 
-Cody's Dev Tools puts the small utilities you reach for every day in one fast, native-feeling app. Paste something in, get the answer, and move on. No browser tabs full of ad-covered websites, and nothing you paste ever leaves your PC.
+Cody's Dev Tools puts the small utilities you reach for every day in one fast desktop app for Windows. Paste something in, get the answer, and move on. No browser tabs full of ad-covered websites, and nothing you paste ever leaves your PC.
+
+FREE, WITH NOTHING LOCKED
+Every tool is free and fully functional. There's no trial, no subscription, and no premium tier. The listing shows "In-app purchases" only because the app includes an optional tip to buy the developer a coffee, and the tip unlocks nothing.
 
 FORMATTERS
 • JSON: format, minify, validate, and sort keys
@@ -40,14 +43,18 @@ AND MORE
 BUILT FOR DEVELOPERS
 • Syntax-highlighted editors with line numbers and Tab indentation
 • Load and save files right from the editors
-• Light, dark, and system themes
+• Light and dark themes, or follow your Windows color mode
 • Search every tool from the sidebar and star your favorites
 • Works completely offline
+
+MADE FOR WINDOWS
+• Native builds for both x64 and ARM64 PCs
+• Updates automatically through the Microsoft Store
 
 PRIVATE BY DESIGN
 Cody's Dev Tools collects nothing. There's no account, no analytics, and no network access: everything you type or paste stays on your PC.
 
-Source available on GitHub, ad-free, and free to use.
+Source available on GitHub, ad-free, and free to use. Tips are optional and always appreciated.
 
 ## Short description (1,000)
 
